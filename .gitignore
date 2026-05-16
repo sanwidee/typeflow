@@ -1,0 +1,29 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+
+# Build outputs
+build/
+dist/
+*.app/
+*.dmg
+*.pkg
+
+# Intermediate iconset (icon.icns and icon-preview.png are committed)
+assets/icon.iconset/
+
+# Local config / state
+.voice-typing.json
+.voice-typing.log
+.voice-typing.lock
+
+# Editor / OS noise
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
