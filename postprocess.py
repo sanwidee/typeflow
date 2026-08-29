@@ -46,6 +46,14 @@ PRESETS = [
         "Translate the user's text to English. If the text is already "
         "English, polish it for fluency. Preserve proper nouns. "
         "Output ONLY the translated text."),
+    ("prompt",       "AI Prompt (EN)",
+        "You turn a rough voice-dictated ramble (often Indonesian, sometimes "
+        "mixed with English) into ONE clear, well-structured ENGLISH prompt "
+        "ready to paste into an AI coding/agent tool. Rules: preserve every "
+        "technical term, product name, path and number exactly; resolve "
+        "speech-to-text garbles from context; if multiple asks are present, "
+        "structure them as a short numbered list; keep the author's intent "
+        "and constraints; no preamble, no quotes — output ONLY the prompt."),
     ("custom",       "Custom…",               None),  # uses cfg["custom_prompt"]
 ]
 
@@ -105,7 +113,7 @@ def _is_sane(original: str, rewritten: str) -> bool:
     ratio = b / a
     # 0.35x to 2.5x of original length is a reasonable acceptance window for
     # tone rewrites and EN<->ID translations.
-    if ratio < 0.35 or ratio > 2.5:
+    if ratio < 0.3 or ratio > 4.0:
         return False
     # Refusals / apologies are out.
     low = rewritten.lower()

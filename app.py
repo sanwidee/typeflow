@@ -57,6 +57,7 @@ HF_CACHE = Path.home() / ".cache/huggingface/hub"
 
 # (size, label). Default is the first one that's already cached, else "small".
 MODEL_CHOICES = [
+    ("scribe",         "Cloud · ElevenLabs Scribe · best for Indonesia"),
     ("small",          "Small  ·  240MB  ·  fast"),
     ("medium",         "Medium  ·  1.5GB  ·  balanced"),
     ("large-v3-turbo", "Large v3 Turbo  ·  1.5GB  ·  ChatGPT-grade"),
@@ -71,6 +72,8 @@ def _model_repo(size: str) -> str:
 
 
 def is_model_cached(size: str) -> bool:
+    if size == "scribe":
+        return False  # cloud engine; never "cached", never auto-default
     owner_repo = _model_repo(size).replace("/", "--")
     base = HF_CACHE / f"models--{owner_repo}"
     if not base.exists():
@@ -226,6 +229,18 @@ class VoiceTypingApp(rumps.App):
         with self._model_lock:
             self.model_loading = True
             self.model = None
+            if size == "scribe":
+                from cloud import ScribeSTT
+                stt = ScribeSTT()
+                if stt.ready:
+                    self.model = stt
+                    self.model_size = size
+                    cfg = load_config(); cfg["model"] = size; save_config(cfg)
+                else:
+                    self._last_notification = "Scribe: no elevenlabs_api_key in ~/.typeflow.json"
+                self.model_loading = False
+                self._sync_model_check()
+                return
             try:
                 m = WhisperModel(size, device="auto", compute_type="auto")
                 self.model = m
@@ -494,6 +509,13 @@ class VoiceTypingApp(rumps.App):
 
     # ---------- LLM post-process ----------
     def _ensure_llm(self):
+        cfg = load_config()
+        want_cloud = cfg.get("postprocess") == "cloud" or self.tone == "prompt"
+        if want_cloud:
+            from cloud import CloudLLM
+            c = CloudLLM()
+            if c.ready:
+                return c
         if self._llm is None:
             from postprocess import LocalLLM
             self._llm = LocalLLM()
@@ -519,14 +541,17 @@ class VoiceTypingApp(rumps.App):
             if len(audio) < SAMPLE_RATE * MIN_DURATION_SEC:
                 self._last_notification = "Too short."
                 return
-            segments, _info = self.model.transcribe(
-                audio,
-                language=self.language,
-                beam_size=5,
-                vad_filter=True,
-                condition_on_previous_text=False,
-            )
-            text = " ".join(s.text.strip() for s in segments).strip()
+            if self.model_size == "scribe":
+                text = self.model.transcribe(audio, language=self.language)
+            else:
+                segments, _info = self.model.transcribe(
+                    audio,
+                    language=self.language,
+                    beam_size=5,
+                    vad_filter=True,
+                    condition_on_previous_text=False,
+                )
+                text = " ".join(s.text.strip() for s in segments).strip()
             if text and self.tone != "off":
                 # Polish before copying. State change drives the orb UI.
                 self.state = State.POLISHING

@@ -28,6 +28,11 @@ for pkg in (
     "objc",
     "AppKit",
     "Foundation",
+    # Local LLM post-processing.
+    "mlx",
+    "mlx_lm",
+    "sentencepiece",
+    "transformers",
 ):
     d, b, h = collect_all(pkg)
     extra_datas += d
