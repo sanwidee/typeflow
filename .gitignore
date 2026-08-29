@@ -27,3 +27,8 @@ assets/icon.iconset/
 .vscode/
 *.swp
 *.swo
+
+# macOS junk (exFAT/AppleDouble)
+._*
+**/._*
+.DS_Store
